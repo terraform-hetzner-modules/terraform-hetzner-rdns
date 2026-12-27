@@ -36,10 +36,7 @@ Create the matching forward DNS record separately.
 
 Use stable keys in `entries`. Every entry specifies an address, a PTR hostname, and exactly one of
 `server_id`, `primary_ip_id`, `floating_ip_id`, or `load_balancer_id`. IDs and addresses can come from
-resource or module outputs. Manage each address's PTR record in one place.
-
-This module configures reverse DNS only. Forward DNS records and their consistency with the PTR
-hostname remain your responsibility. Removing an entry removes its managed custom PTR configuration.
+resource or module outputs. Check that the forward DNS record agrees with the PTR hostname.
 
 <!-- BEGIN_TF_DOCS -->
 ## Requirements
@@ -83,8 +80,9 @@ hostname remain your responsibility. Removing an entry removes its managed custo
 ## Contributing
 
 See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for local checks and contribution guidelines, and
-[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks. The generated
-[schema report](docs/SCHEMA.md) documents provider coverage and intentional omissions.
+[UPGRADING.md](docs/UPGRADING.md) for compatibility and live acceptance checks.
+The [architecture guide](docs/ARCHITECTURE.md) explains resource ownership and omissions.
+The [generated schema report](docs/SCHEMA.md) lists the provider fields.
 
 ## Authors
 

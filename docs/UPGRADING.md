@@ -47,8 +47,6 @@ Resource IDs remain provider-managed. Deprecated fields are not reintroduced as 
 
 Each typed entry requires a domain, IP address, and exactly one of `server_id`, `primary_ip_id`,
 `floating_ip_id`, or `load_balancer_id`. IPv4 and IPv6 are supported. Resource map keys and outputs are unchanged.
-Removing an entry destroys its managed PTR entry and lets the provider reset the pointer. `dns_ptr = null`
-is not a supported configuration: the resource schema requires a domain.
 
 The September 2026 API change requires explicit pointer values (or JSON null on reset). The provider
 owns the reset request; verify deletion/reset in the disposable integration project before release.
