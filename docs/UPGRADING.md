@@ -1,52 +1,32 @@
-# Upgrade guide
+# Upgrading `terraform-hetzner-rdns`
 
-This module requires `hetznercloud/hcloud ~> 1.70` and Terraform >= 1.7.
-The test matrix covers Terraform 1.7.5/1.16.6 and OpenTofu 1.8.8/1.13.1.
-These are module compatibility tests; older engines are not necessarily in the provider's own supported test matrix.
+This module requires Terraform or OpenTofu `>= 1.7` and `hetznercloud/hcloud ~> 1.70`.
 
-## Before upgrading
+## Before you upgrade
 
-Back up the root configuration's state and commit its dependency lock file. Upgrade the module source
-and run `terraform init -upgrade` (or `tofu init -upgrade`). Review the plan before applying it.
-Child module lock files do not constrain the consuming root configuration.
+1. Back up the state of the root configuration that calls the module.
+2. Commit its `.terraform.lock.hcl`. A child module's lock file does not constrain the root.
+3. Change the module version in the root configuration.
+4. Run `terraform init -upgrade` or `tofu init -upgrade`.
+5. Run `terraform plan` or `tofu plan`. Review the plan and the lock file changes before applying anything.
 
-The minimum engine/provider versions and typed object inputs are intentional compatibility changes.
-Release incompatible changes in a new major version. Unknown object properties may be discarded by Terraform's object
-conversion: check property names against the generated input documentation.
+Check property names against the [documented inputs](../README.md#inputs). Terraform can silently discard
+unknown properties when converting a value to an object.
 
-Existing resource names and caller-supplied map keys remain stable. Retain those keys when upgrading.
-Changes to resource identity or other immutable properties can still trigger replacement according
-to the provider; no migration can make those configuration changes intrinsically non-destructive.
+Keep the map keys in `entries` stable so each PTR record keeps its Terraform address.
 
-## Checks
+The upgrade steps have not been tested in a live Hetzner project.
 
-CI discovers configurations and test suites from tracked files. Stage new files before checking discovery.
+## From v1 to v2
 
-Run `terraform init -backend=false`, `terraform validate`, and `terraform test`
-(or the equivalent `tofu` commands). Initialize and validate both examples separately. Tests mock cloud resources.
-No cloud credentials are needed and no real infrastructure is created.
+| v1                            | v2                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| Engine `>= 1.0`               | `>= 1.7`                                                                                          |
+| `hetznercloud/hcloud ~> 1.49` | `hetznercloud/hcloud ~> 1.70`                                                                     |
+| Untyped `entries`             | Use a map of objects with a `dns_ptr` hostname and an `ip_address` string.                        |
+| Unchecked address             | Supply an IPv4 or IPv6 address without a CIDR prefix.                                             |
+| Unchecked target IDs          | Provide exactly one numeric `server_id`, `primary_ip_id`, `floating_ip_id` or `load_balancer_id`. |
 
-Before a production release, exercise creation, a second no-change plan, updates, and teardown in a
-disposable Hetzner project. Mocks do not verify live API behavior, quotas, or capacity.
-
-## Provider coverage maintenance
-
-Formr generates the [schema report](SCHEMA.md). With the module initialized,
-run `formr schema . -o docs/SCHEMA.md` to regenerate it and
-`formr check . --report docs/SCHEMA.md` to check for drift. Use the same engine
-and provider selections recorded in the report's provenance.
-
-The current default policy checks inventory completeness and unresolved
-analysis. Strict interface coverage and exception annotations are not yet
-implemented, so a passing default check does not approve omitted fields.
-
-Regenerate README inputs/outputs with `terraform-docs -c .github/linters/.terraform-docs.yml .`.
-Resource IDs remain provider-managed. Deprecated fields are not reintroduced as new inputs.
-
-## Reverse DNS changes
-
-Each typed entry requires a domain, IP address, and exactly one of `server_id`, `primary_ip_id`,
-`floating_ip_id`, or `load_balancer_id`. IPv4 and IPv6 are supported. Resource map keys and outputs are unchanged.
-
-The September 2026 API change requires explicit pointer values (or JSON null on reset). The provider
-owns the reset request; verify deletion/reset in the disposable integration project before release.
+Fix missing or conflicting targets before planning. An entry with the same key keeps its address
+`hcloud_rdns.current["<key>"]`. All output maps keep their names and keys. No state move is needed.
+Expect no changes for valid entries. Stop if the plan replaces a record or resets an existing PTR value.
